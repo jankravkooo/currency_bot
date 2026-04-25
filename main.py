@@ -48,7 +48,8 @@ dp.include_routers(
 
 async def main():
     try:
-
+        if "RENDER" in os.environ:
+            Thread(target = run_health_server, daemon = True).start()
         init_db()
         logger.info("База данных инициализирована")
         
@@ -61,6 +62,21 @@ async def main():
     finally:
         await bot.delete_webhook(drop_pending_updates=True)
         logger.info("Бот остановлен")
+
+from threading import Thread
+from http.server import HTTPServer, BaseHTTPRequestHandler
+
+class HealthHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile(b"Ok")
+
+def run_health_server():
+    server = HTTPServer(("0.0.0.0", int(os.getenv("PORT", 8080))), HealthHandler)
+    server.serve_forever()
+
+
 
 if __name__ == '__main__':
     asyncio.run(main())
